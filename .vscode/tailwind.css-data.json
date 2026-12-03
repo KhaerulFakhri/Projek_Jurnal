@@ -1,0 +1,54 @@
+{
+  "version": 1.1,
+  "atDirectives": [
+    {
+      "name": "@theme",
+      "description": "Tailwind CSS v4: define design tokens (colors, spacing, fonts, etc.) as native CSS custom properties.",
+      "references": [
+        { "name": "Tailwind CSS Documentation", "url": "https://tailwindcss.com/docs/theme" }
+      ]
+    },
+    {
+      "name": "@apply",
+      "description": "Tailwind CSS: inline existing utility classes into your own CSS.",
+      "references": [
+        { "name": "Tailwind CSS Documentation", "url": "https://tailwindcss.com/docs/functions-and-directives#apply" }
+      ]
+    },
+    {
+      "name": "@custom-variant",
+      "description": "Tailwind CSS v4: define a custom variant (e.g. dark mode selector) that can be used with utility classes.",
+      "references": [
+        { "name": "Tailwind CSS Documentation", "url": "https://tailwindcss.com/docs/functions-and-directives#custom-variant" }
+      ]
+    },
+    {
+      "name": "@variant",
+      "description": "Tailwind CSS v4: apply a variant conditionally inside a CSS rule.",
+      "references": [
+        { "name": "Tailwind CSS Documentation", "url": "https://tailwindcss.com/docs/functions-and-directives#variant" }
+      ]
+    },
+    {
+      "name": "@source",
+      "description": "Tailwind CSS v4: explicitly register additional source files for class scanning.",
+      "references": [
+        { "name": "Tailwind CSS Documentation", "url": "https://tailwindcss.com/docs/functions-and-directives#source" }
+      ]
+    },
+    {
+      "name": "@plugin",
+      "description": "Tailwind CSS v4: load a Tailwind plugin directly from CSS.",
+      "references": [
+        { "name": "Tailwind CSS Documentation", "url": "https://tailwindcss.com/docs/functions-and-directives#plugin" }
+      ]
+    },
+    {
+      "name": "@config",
+      "description": "Tailwind CSS v4: load a legacy JavaScript-based Tailwind config file.",
+      "references": [
+        { "name": "Tailwind CSS Documentation", "url": "https://tailwindcss.com/docs/functions-and-directives#config" }
+      ]
+    }
+  ]
+}

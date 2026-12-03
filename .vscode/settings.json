@@ -1,0 +1,54 @@
+{
+    "css.validate": false,
+    "scss.validate": false,
+    "less.validate": false,
+    "css.lint.unknownAtRules": "ignore",
+    "scss.lint.unknownAtRules": "ignore",
+    "less.lint.unknownAtRules": "ignore",
+    "css.customData": [".vscode/tailwind.css-data.json"],
+    "files.associations": {
+        "*.css": "tailwindcss"
+    },
+    "tailwindCSS.includeLanguages": {
+        "blade": "html",
+        "php": "html"
+    },
+    "php.validate.enable": false,
+    "php.problems.exclude": {
+        "vendor/_laravel_ide/": true,
+        "vendor/": true,
+        "public/build/": true
+    },
+    "php.problems.scope": "opened",
+    "intelephense.diagnostics.enable": false,
+    "intelephense.diagnostics.undefinedTypes": false,
+    "intelephense.diagnostics.undefinedFunctions": false,
+    "intelephense.diagnostics.undefinedConstants": false,
+    "intelephense.diagnostics.undefinedClassConstants": false,
+    "intelephense.diagnostics.undefinedMethods": false,
+    "intelephense.diagnostics.undefinedProperties": false,
+    "intelephense.diagnostics.undefinedVariables": false,
+    "intelephense.diagnostics.deprecated": false,
+    "intelephense.diagnostics.unusedSymbols": false,
+    "javascript.validate.enable": false,
+    "typescript.validate.enable": false,
+    "json.validate.enable": false,
+    "html.validate.scripts": false,
+    "html.validate.styles": false,
+    "problems.decorations.enabled": false,
+    "files.exclude": {
+        "**/vendor/_laravel_ide": true
+    },
+    "Laravel.appBinding.diagnostics": false,
+    "Laravel.asset.diagnostics": false,
+    "Laravel.bladeComponent.diagnostics": false,
+    "Laravel.controllerAction.diagnostics": false,
+    "Laravel.env.diagnostics": false,
+    "Laravel.inertia.diagnostics": false,
+    "Laravel.livewireComponent.diagnostics": false,
+    "Laravel.middleware.diagnostics": false,
+    "Laravel.mix.diagnostics": false,
+    "Laravel.storage.diagnostics": false,
+    "Laravel.translation.diagnostics": false,
+    "Laravel.showErrorPopups": false
+}

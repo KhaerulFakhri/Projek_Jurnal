@@ -1,0 +1,218 @@
+@php
+    $noLaporan = 'BSI/FM/' . now()->format('Ymd') . '/' . strtoupper(substr(md5($pengajuans->pluck('id')->implode('-') . now()), 0, 4));
+    $periode = '';
+    if (!empty($filters['date_from']) || !empty($filters['date_to'])) {
+        $periode = ($filters['date_from'] ?? 'Semua') . ' s/d ' . ($filters['date_to'] ?? 'Semua');
+    }
+@endphp
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title>Laporan Data Formulir BSI Pendataan</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 9.5px; color: #212529; line-height: 1.45; }
+        @page { size: A4 landscape; margin: 16mm 14mm 20mm 14mm; }
+
+        .page-footer { position: fixed; left: 14mm; right: 14mm; bottom: 7mm; font-size: 8px; color: #8a8f98; }
+        .page-footer .rule { border-top: 1px solid #dfe3e8; margin-bottom: 4px; }
+        .page-footer .wrap { display: table; width: 100%; }
+        .page-footer .left { display: table-cell; text-align: left; }
+        .page-footer .right { display: table-cell; text-align: right; }
+        .num:before { content: counter(page); }
+.tot:before { content: counter(pages); }
+
+        .topbar { border-bottom: 3px solid #0d6e3a; padding-bottom: 10px; margin-bottom: 14px; }
+        .topbar table { width: 100%; border-collapse: collapse; }
+        .topbar .brand-cell { width: 30%; }
+        .topbar .title-cell { width: 46%; text-align: center; vertical-align: middle; }
+        .topbar .meta-cell { width: 24%; text-align: right; vertical-align: middle; }
+.monogram { white-space: nowrap; }
+.mono { display: inline-block; background: #0d6e3a; color: #fff; font-weight: 800; padding: 8px 14px; border-radius: 6px; font-size: 17px; letter-spacing: .5px; }
+.brand-info { display: inline-block; vertical-align: middle; margin-left: 10px; }
+.company { font-size: 13px; font-weight: 700; color: #0d6e3a; }
+.companysub { font-size: 8.5px; color: #6c757d; }
+        .doc-title { font-size: 20px; font-weight: 800; color: #0d6e3a; }
+        .doc-sub { font-size: 10px; color: #495057; margin-top: 2px; }
+        .doc-no { font-size: 8.5px; color: #6c757d; text-align: right; }
+        .doc-no strong { color: #343a40; }
+
+        .meta { width: 100%; border-collapse: collapse; margin-bottom: 14px; background: #f4f8f6; border: 1px solid #dce8e1; border-radius: 4px; }
+        .meta td { padding: 7px 10px; vertical-align: top; }
+        .meta .lbl { font-size: 7.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #0d6e3a; margin-bottom: 2px; }
+        .meta .val { font-size: 9.5px; font-weight: 600; color: #212529; }
+        .meta .sep { border-left: 1px solid #dce8e1; }
+
+        .card { border: 1px solid #e3e7eb; border-radius: 5px; margin-bottom: 14px; overflow: hidden; }
+        .card .gutter { background: #0d6e3a; color: #fff; padding: 8px 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+
+        .summary { width: 100%; border-collapse: separate; border-spacing: 8px 0; margin: 8px 0 12px; }
+        .summary td { width: 20%; text-align: center; padding: 10px 8px 12px; border: 1px solid #e3e7eb; border-radius: 5px; border-top: 3px solid #b8c4bd; }
+        .summary td.green { border-top-color: #0d6e3a; } .summary td.green .val { color: #0d6e3a; }
+        .summary td.blue  { border-top-color: #0d6efd; } .summary td.blue  .val { color: #0d6efd; }
+        .summary td.amber { border-top-color: #d97706; } .summary td.amber .val { color: #d97706; }
+        .summary td.red   { border-top-color: #dc3545; } .summary td.red   .val { color: #dc3545; }
+        .summary .lbl { font-size: 7.5px; text-transform: uppercase; letter-spacing: .4px; color: #8a8f98; margin-bottom: 4px; }
+        .summary .val { font-size: 15px; font-weight: 800; }
+
+        table.data { width: 100%; border-collapse: collapse; }
+        table.data thead { display: table-header-group; }
+        table.data th { background: #0d6e3a; color: #fff; padding: 8px 8px; font-size: 8px; text-transform: uppercase; letter-spacing: .4px; text-align: left; }
+        table.data th.bull { text-align: center; }
+        table.data td { border-bottom: 1px solid #eef0f2; padding: 7px 8px; font-size: 9px; vertical-align: middle; }
+        table.data tr { page-break-inside: avoid; }
+        table.data tr:nth-child(even) td { background: #f8faf9; }
+        table.data tr.total td { background: #eef6f1; font-weight: 700; border-top: 2px solid #0d6e3a; }
+        .num-cell { text-align: right; }
+        .ctr { text-align: center; }
+
+        .badge { display: inline-block; padding: 2px 9px; border-radius: 9px; font-size: 8px; font-weight: 700; }
+        .badge-success { background: #d1fae5; color: #065f46; }
+        .badge-danger  { background: #fee2e2; color: #991b1b; }
+        .badge-info    { background: #dbeafe; color: #1e40af; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+
+        .empty { padding: 24px; text-align: center; color: #9aa1aa; font-style: italic; }
+        .fsmall { font-size: 8px; color: #6c757d; }
+    </style>
+</head>
+<body>
+    <div class="page-footer">
+        <div class="rule"></div>
+        <div class="wrap">
+            <span class="left">PT. Bank Syariah Indonesia, Tbk &mdash; Sistem Pendataan Pembiayaan</span>
+            <span class="right">Halaman <span class="num"></span> dari <span class="tot"></span></span>
+        </div>
+    </div>
+
+    <div class="topbar">
+        <table>
+            <tr>
+                <td class="brand-cell">
+                    <div class="monogram">
+                        <span class="mono">BSI</span>
+                        <span class="brand-info">
+                            <div class="company">PT. Bank Syariah Indonesia, Tbk</div>
+                            <div class="companysub">Sistem Pendataan Pembiayaan Griya</div>
+                        </span>
+                    </div>
+                </td>
+                <td class="title-cell">
+                    <div class="doc-title">LAPORAN DATA FORMULIR</div>
+                    <div class="doc-sub">Formulir Pembiayaan Griya &amp; Fasilitas Pendataan Nasabah</div>
+                </td>
+                <td class="meta-cell">
+                    <div class="doc-no">No. Laporan: <strong>{{ $noLaporan }}</strong></div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <table class="meta">
+        <tr>
+            <td style="width:20%">
+                <div class="lbl">Cabang / Unit</div>
+                <div class="val">{{ auth()->user()?->branch ?? '-' }}</div>
+            </td>
+            <td class="sep" style="width:25%">
+                <div class="lbl">Periode Laporan</div>
+                <div class="val">{{ $periode ?: 'Semua Periode' }}</div>
+            </td>
+            <td class="sep" style="width:22%">
+                <div class="lbl">Tanggal Cetak</div>
+                <div class="val">{{ now()->format('d F Y, H:i') }} WIB</div>
+            </td>
+            <td class="sep" style="width:19%">
+                <div class="lbl">Dicetak Oleh</div>
+                <div class="val">{{ auth()->user()?->name ?? '-' }}</div>
+            </td>
+            <td class="sep" style="width:14%">
+                <div class="lbl">Jumlah Data</div>
+                <div class="val">{{ $summary['total'] }} formulir</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="summary">
+        <tr>
+            <td>
+                <div class="lbl">Total Formulir</div>
+                <div class="val">{{ number_format($summary['total'], 0, ',', '.') }}</div>
+            </td>
+            <td class="blue">
+                <div class="lbl">Diproses</div>
+                <div class="val">{{ number_format($summary['diproses'], 0, ',', '.') }}</div>
+            </td>
+            <td class="green">
+                <div class="lbl">Disetujui</div>
+                <div class="val">{{ number_format($summary['disetujui'], 0, ',', '.') }}</div>
+            </td>
+            <td class="red">
+                <div class="lbl">Ditolak</div>
+                <div class="val">{{ number_format($summary['ditolak'], 0, ',', '.') }}</div>
+            </td>
+            <td>
+                <div class="lbl">Total Nilai Pembiayaan</div>
+                <div class="val">Rp {{ number_format((float) $summary['total_nilai'], 0, ',', '.') }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="card">
+        <div class="gutter">Rincian Data Formulir</div>
+        <table class="data">
+            <thead>
+                <tr>
+                    <th style="width:26px;">No</th>
+                    <th style="width:110px;">No. Formulir</th>
+                    <th>Nama Pemohon</th>
+                    <th>Alamat KTP</th>
+                    <th style="width:110px;">Nilai Pembiayaan</th>
+                    <th style="width:90px;">Status</th>
+                    <th style="width:150px;">Tujuan Pembiayaan</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($pengajuans as $index => $item)
+                    <tr>
+                        <td class="ctr">{{ $index + 1 }}</td>
+                        <td><strong>{{ $item->no_pengajuan }}</strong></td>
+                        <td>{{ $item->nama_pemohon }}</td>
+                        <td>{{ $item->alamat_ktp_pemohon ?: ($item->alamat_domisili_pemohon ?? '-') }}</td>
+                        <td class="num-cell">Rp {{ number_format((float) $item->nilai_pembiayaan, 0, ',', '.') }}</td>
+                        <td class="ctr">
+                            @php
+                                $badgeClass = match($item->status) {
+                                    'disetujui' => 'badge-success',
+                                    'ditolak' => 'badge-danger',
+                                    'diproses' => 'badge-info',
+                                    default => 'badge-warning',
+                                };
+                            @endphp
+                            <span class="badge {{ $badgeClass }}">{{ $item->statusLabel() }}</span>
+                        </td>
+                        <td>{{ $item->tujuan_pembiayaan ?? '-' }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="empty">Tidak ada data formulir untuk ditampilkan</td></tr>
+                @endforelse
+            </tbody>
+            @if($summary['total'] > 0)
+                <tfoot>
+                    <tr class="total">
+                        <td colspan="4">TOTAL NILAI PEMBIAYAAN</td>
+                        <td class="num-cell">Rp {{ number_format((float) $summary['total_nilai'], 0, ',', '.') }}</td>
+                        <td colspan="2" class="fsmall"></td>
+                    </tr>
+                </tfoot>
+            @endif
+        </table>
+    </div>
+
+    <p class="fsmall">* Laporan dicetak berdasarkan filter aktif (pencarian, status, dan periode tanggal). Dokumen ini digenerate otomatis oleh Sistem Pendataan BSI.</p>
+
+    @include('reports.pdf-approval')
+</body>
+</html>

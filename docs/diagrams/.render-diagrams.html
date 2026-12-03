@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Diagram Portal BSI Griya</title>
+<style>
+    html, body { margin: 0; background: #f1f5f3; font-family: Arial, Helvetica, sans-serif; }
+    #canvas { width: max-content; margin: 0 auto; }
+    svg { display: block; background: #fff; }
+</style>
+</head>
+<body>
+<div id="canvas"></div>
+<script>
+const C = { green: '#006b3f', dark: '#17372b', mint: '#eaf5ef', gold: '#c9962b', gray: '#64736c', light: '#f4f7f5', line: '#82948b', blue: '#eaf1fb', blueText: '#244b7a', orange: '#fff3df', red: '#fff0ee', white: '#fff' };
+const E = (s) => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function text(x,y,lines,size=17,color=C.dark,weight=500,anchor='middle') {
+    lines = Array.isArray(lines) ? lines : String(lines).split('\n');
+    const gap = size * 1.25, start = y - (lines.length - 1) * gap / 2;
+    return `<text x="${x}" y="${start}" text-anchor="${anchor}" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="${size}" font-weight="${weight}" fill="${color}">${lines.map((l,i)=>`<tspan x="${x}" dy="${i===0?0:gap}">${E(l)}</tspan>`).join('')}</text>`;
+}
+function box(x,y,w,h,label,type='process',size=17) {
+    const palette = { process:[C.white,C.green], data:[C.blue,C.blueText], choice:[C.orange,C.gold], note:[C.light,'#cfd9d3'], end:[C.mint,C.green], actor:[C.white,C.green] };
+    const [fill,stroke] = palette[type] || palette.process;
+    const rx = type==='end' ? Math.min(h/2,24) : 12;
+    return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>${text(x+w/2,y+h/2,label,size,type==='note'?C.gray:C.dark,600)}</g>`;
+}
+function diamond(x,y,w,h,label,size=16) {
+    const pts = `${x+w/2},${y} ${x+w},${y+h/2} ${x+w/2},${y+h} ${x},${y+h/2}`;
+    return `<g><polygon points="${pts}" fill="${C.orange}" stroke="${C.gold}" stroke-width="2"/>${text(x+w/2,y+h/2,label,size,C.dark,600)}</g>`;
+}
+function line(x1,y1,x2,y2,label='',lx=(x1+x2)/2,ly=(y1+y2)/2) {
+    return `<g><path d="M ${x1} ${y1} L ${x2} ${y2}" fill="none" stroke="${C.line}" stroke-width="2" marker-end="url(#arrow)"/>${label?`<rect x="${lx-32}" y="${ly-14}" width="64" height="25" rx="8" fill="#fff"/><text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-family="Arial" font-weight="700" fill="${C.green}">${E(label)}</text>`:''}</g>`;
+}
+function elbow(d,label='',x=0,y=0) {
+    return `<g><path d="${d}" fill="none" stroke="${C.line}" stroke-width="2" marker-end="url(#arrow)"/>${label?`<rect x="${x-28}" y="${y-13}" width="56" height="24" rx="7" fill="#fff"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-family="Arial" font-weight="700" fill="${C.green}">${E(label)}</text>`:''}</g>`;
+}
+function base(title, subtitle, width, height, contents) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+    <defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="${C.line}"/></marker></defs>
+    <rect width="100%" height="100%" fill="#fff"/>
+    <rect x="0" y="0" width="${width}" height="16" fill="${C.green}"/>
+    ${text(width/2,57,title,28,C.green,700)}
+    ${text(width/2,94,subtitle,16,C.gray,400)}
+    ${contents}
+    ${text(width/2,height-20,'Portal Pembiayaan BSI Griya • Dokumentasi berdasarkan implementasi aplikasi',12,C.gray,400)}
+    </svg>`;
+}
+function flow(role, subtitle, width, height, nodes, edges) {
+    let s = '';
+    for (const e of edges) s += e;
+    for (const n of nodes) s += n;
+    return base(`FLOWCHART • ${role.toUpperCase()}`,subtitle,width,height,s);
+}
+function swimlane(title, role, subtitle, width, height, lanes, steps, connectors) {
+    let s = '';
+    const top=145, bottom=height-65, laneW=(width-100)/lanes.length, laneH=bottom-top;
+    lanes.forEach((lane,i)=>{
+        const x=50+i*laneW;
+        s += `<rect x="${x}" y="${top}" width="${laneW}" height="${laneH}" fill="${i%2===0?'#f6faf8':'#fff'}" stroke="#d5e0da"/>`;
+        s += `<rect x="${x}" y="${top}" width="${laneW}" height="48" fill="${C.green}"/>`;
+        s += text(x+laneW/2,top+24,lane,17,C.white,700);
+    });
+    for (const c of connectors) s += c;
+    for (const n of steps) s += n;
+    return base(`ACTIVITY DIAGRAM • ${role.toUpperCase()}`,subtitle,width,height,s);
+}
+function ellipse(cx,cy,rx,ry,label) {
+    return `<g><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${C.mint}" stroke="${C.green}" stroke-width="2"/>${text(cx,cy,label,15,C.dark,600)}</g>`;
+}
+function actor(x,y,label) {
+    return `<g stroke="${C.dark}" stroke-width="3" fill="none"><circle cx="${x}" cy="${y}" r="15"/><path d="M${x} ${y+15}v48 M${x-26} ${y+34}h52 M${x} ${y+63}l-22 35 M${x} ${y+63}l22 35"/></g>${text(x,y+119,label,16,C.dark,700)}`;
+}
+function usecase() {
+    const w=1500,h=1000; let s='';
+    s += `<rect x="265" y="145" width="970" height="760" rx="22" fill="#fbfdfc" stroke="${C.green}" stroke-width="3"/>`;
+    s += text(750,174,'Sistem Portal Pembiayaan BSI Griya',21,C.green,700);
+    const cases=[
+        [475,255,'Kelola akun & profil'],[750,255,'Kelola formulir pembiayaan'],[1020,255,'Kelola permintaan formulir'],
+        [475,390,'Lengkapi / unggah berkas'],[750,390,'Kelola BAST & verifikasi'],[1020,390,'Kirim / tindak lanjuti koreksi'],
+        [475,530,'Kelola slip gaji'],[750,530,'Pantau status pengajuan'],[1020,530,'Kelola data nasabah'],
+        [475,670,'Lihat / unduh formulir'],[750,670,'Lihat pengajuan & BAST'],[1020,670,'Lihat laporan & ekspor PDF'],
+        [750,810,'Kelola akun pengguna']
+    ];
+    cases.forEach(([x,y,l])=>s+=ellipse(x,y,115,38,l));
+    s += actor(105,350,'Nasabah');
+    s += actor(1395,350,'Administrasi');
+    s += actor(1395,690,'Branch Manager');
+    const links=[
+        [135,390,360,255],[135,390,360,390],[135,390,360,530],[135,390,635,670],[135,390,905,390],[135,390,905,255],
+        [1365,390,1135,255],[1365,390,635,255],[1365,390,635,390],[1365,390,905,390],[1365,390,360,530],[1365,390,905,530],[1365,390,635,810],
+        [1365,735,865,670],[1365,735,635,670],[1365,735,905,670]
+    ];
+    links.forEach(([x1,y1,x2,y2])=>s+=`<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${C.line}" stroke-width="1.5" fill="none"/>`);
+    s += text(750,940,'Setiap aktor menggunakan login; akses dibatasi berdasarkan role.',15,C.gray,400);
+    return base('USE CASE DIAGRAM','Hak akses dan fungsi utama pada sistem',w,h,s);
+}
+function dfd0() {
+    const w=1450,h=860; let s='';
+    s += box(80,210,270,100,['Nasabah','(akun portal)'],'actor',20);
+    s += box(80,395,270,100,['Administrasi','(pengelola)'],'actor',20);
+    s += box(80,580,270,100,['Branch Manager','(pemantau)'],'actor',20);
+    s += `<circle cx="820" cy="430" r="180" fill="${C.mint}" stroke="${C.green}" stroke-width="3"/>`;
+    s += text(820,400,['0','Portal Pembiayaan','BSI Griya'],21,C.green,700);
+    s += box(1140,170,240,82,'Data akun & profil','data',17);
+    s += box(1140,285,240,82,'Data formulir & status','data',17);
+    s += box(1140,400,240,82,'Data berkas & slip gaji','data',17);
+    s += box(1140,515,240,82,'Data BAST & kekurangan','data',17);
+    s += box(1140,630,240,82,'Data koreksi & laporan','data',17);
+    s += line(350,250,638,360,'Permintaan / data');
+    s += line(638,460,350,450,'Status / formulir');
+    s += line(350,445,640,425,'Pengelolaan / verifikasi');
+    s += line(640,500,350,500,'Rekap / hasil');
+    s += line(350,625,648,505,'Filter laporan');
+    s += line(650,530,350,650,'Rekap / PDF');
+    s += line(1000,340,1140,210,'CRUD');
+    s += line(1000,380,1140,325,'CRUD');
+    s += line(1000,420,1140,440,'CRUD');
+    s += line(1000,460,1140,555,'CRUD');
+    s += line(1000,500,1140,670,'CRUD');
+    return base('DFD LEVEL 0 • DIAGRAM KONTEKS','Arus data antara aktor, proses utama, dan kelompok penyimpanan data',w,h,s);
+}
+function dfd1() {
+    const w=1500,h=1100; let s='';
+    s += box(45,270,220,80,'Nasabah','actor',18);
+    s += box(45,500,220,80,'Administrasi','actor',18);
+    s += box(45,760,220,80,'Branch Manager','actor',18);
+    s += box(350,170,300,105,['1.0','Autentikasi & profil'],'process',18);
+    s += box(350,350,300,105,['2.0','Permintaan & formulir'],'process',18);
+    s += box(350,535,300,105,['3.0','Berkas, slip gaji & BAST'],'process',18);
+    s += box(350,720,300,105,['4.0','Koreksi & kekurangan'],'process',18);
+    s += box(350,900,300,105,['5.0','Laporan & ekspor PDF'],'process',18);
+    s += box(810,130,290,68,'D1 • Peran & pengguna','data',16);
+    s += box(810,245,290,68,'D2 • Formulir','data',16);
+    s += box(810,360,290,68,'D3 • Permintaan formulir','data',16);
+    s += box(810,475,290,68,'D4 • Berkas & slip gaji','data',16);
+    s += box(810,590,290,68,'D5 • BAST & kekurangan','data',16);
+    s += box(810,705,290,68,'D6 • Laporan koreksi','data',16);
+    s += box(810,820,290,68,'D7 • Pengajuan/status','data',16);
+    s += box(1210,390,240,120,['PDF / CSV','Rekap sesuai filter'],'note',17);
+    s += line(265,290,350,220,'Login / profil');
+    s += line(350,245,265,325,'Dashboard');
+    s += line(265,310,350,395,'Permintaan');
+    s += line(350,420,265,340,'Status / formulir');
+    s += line(265,320,350,570,'Unggah dokumen');
+    s += line(350,600,265,360,'Status BAST');
+    s += line(265,540,350,410,'Kelola formulir');
+    s += line(265,550,350,585,'Verifikasi');
+    s += line(265,560,350,765,'Koreksi / lengkapi');
+    s += line(350,790,265,580,'Tindak lanjut');
+    s += line(265,800,350,950,'Filter laporan');
+    s += line(650,210,810,165,'Akun');
+    s += line(650,395,810,280,'Formulir');
+    s += line(650,405,810,395,'Permintaan');
+    s += line(650,580,810,510,'Berkas');
+    s += line(650,590,810,625,'BAST');
+    s += line(650,770,810,740,'Koreksi');
+    s += line(650,780,810,855,'Status');
+    s += line(1100,855,1210,470,'Baca data');
+    s += line(1210,510,650,950,'Laporan PDF/CSV');
+    s += line(650,950,265,800,'Hasil laporan');
+    s += line(265,820,350,950,'Lihat rekap');
+    return base('DFD LEVEL 1 • PROSES DAN DATA STORE','Rincian proses inti dan penyimpanan data sistem',w,h,s);
+}
+function erd() {
+    const w=1700,h=1320; let s='';
+    const entity=(x,y,w,h,name,fields)=>{
+        let out=`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#fff" stroke="${C.green}" stroke-width="2.5"/><path d="M${x} ${y+40}h${w}" stroke="${C.green}" stroke-width="2"/><rect x="${x}" y="${y}" width="${w}" height="40" rx="8" fill="${C.mint}"/>${text(x+w/2,y+21,name,16,C.green,700)}`;
+        fields.forEach((f,i)=>out+=text(x+12,y+61+i*22,f,13,C.dark,500,'start'));
+        return out+'</g>';
+    };
+    const rel=(x1,y1,x2,y2,label)=>`${line(x1,y1,x2,y2,label,(x1+x2)/2,(y1+y2)/2-12)}`;
+    // Relationships rendered before entities to keep labels and connectors behind the cards.
+    s += rel(390,270,480,270,'1 : N');
+    s += rel(680,290,800,350,'1 : N');
+    s += rel(680,310,800,700,'1 : N');
+    s += rel(1080,360,1190,360,'1 : N');
+    s += rel(1080,395,1190,760,'1 : N');
+    s += rel(1080,420,1190,1030,'1 : N');
+    s += rel(960,430,960,570,'1 : N');
+    s += rel(960,430,960,860,'1 : N');
+    s += rel(960,650,1190,760,'1 : N');
+    s += rel(960,650,1190,1030,'1 : N');
+    s += rel(1360,760,1450,760,'1 : 0..1');
+    s += entity(90,210,300,125,'PERAN',['PK id','nama_role • label']);
+    s += entity(480,160,350,260,'PENGGUNA',['PK id • FK role_id','name • email • password','status • NIK • rekening','alamat • data profil']);
+    s += entity(800,260,320,200,'FORMULIR',['PK id • FK user_id','FK created_by','no_pengajuan • status','data pembiayaan']);
+    s += entity(1190,265,330,190,'BAST',['PK id • FK pengajuan_id','FK berkas_id • nama_dokumen','status_verifikasi • tanggal']);
+    s += entity(800,550,320,200,'PERMINTAAN_FORMULIR',['PK id • FK user_id','FK formulir_id • diproses_oleh','status • keperluan • jawaban']);
+    s += entity(1190,660,330,205,'KEKURANGAN_BERKAS',['PK id • FK formulir_id','FK bast_id • user_id','created_by • verified_by','kategori • instruksi • status']);
+    s += entity(1190,930,330,190,'BERKAS',['PK id • FK user_id','FK formulir_id • kekurangan_id','uploaded_by • path • metadata']);
+    s += entity(1450,685,220,150,'SLIP_GAJI',['PK id • FK user_id','FK berkas_id','periode • penghasilan']);
+    s += entity(800,830,320,185,'LAPORAN_KOREKSI',['PK id • FK user_id','FK formulir_id • bast_id','processed_by • status','catatan • respon']);
+    // user to correction relationship
+    s += line(650,420,800,900,'1 : N',720,635);
+    return base('ERD • ENTITAS DAN RELASI','Entitas utama berdasarkan model dan migration aplikasi',w,h,s);
+}
+const diagrams = {};
+diagrams['flowchart-admin'] = flow('Administrasi','Kelola permintaan, formulir, dokumen, koreksi, dan laporan',1100,1080,[
+    box(440,135,220,58,'Mulai','end',17),box(440,235,220,70,'Login administrasi','process'),
+    diamond(430,345,240,105,'Login valid?'),box(70,365,250,64,'Tampilkan pesan gagal','note',16),
+    box(440,500,220,66,'Dashboard admin','process'),box(400,615,300,78,'Pilih modul pekerjaan','choice',17),
+    box(55,790,230,100,['Permintaan formulir','Minta data / buat / tolak'],'process',16),
+    box(310,790,230,100,['Data formulir','Tambah / ubah status'],'process',16),
+    box(565,790,230,100,['BAST & berkas','Kelola / verifikasi'],'process',16),
+    box(820,790,230,100,['Koreksi & laporan','Tindak lanjut / ekspor'],'process',16),
+    box(440,950,220,58,'Selesai / logout','end',16)
+],[
+    line(550,193,550,235),line(550,305,550,345),line(430,398,320,398,'Tidak',375,380),
+    elbow('M70 365 L70 270 L440 270','Coba lagi',260,270),
+    line(550,450,550,500,'Ya',585,475),line(550,566,550,615),
+    elbow('M450 693 L170 693 L170 790','',0,0),elbow('M500 693 L425 693 L425 790'),
+    elbow('M600 693 L680 693 L680 790'),elbow('M650 693 L935 693 L935 790'),
+    elbow('M170 890 L170 920 L550 920 L550 950'),
+    elbow('M425 890 L425 920 L550 920'),elbow('M680 890 L680 920 L550 920'),elbow('M935 890 L935 920 L550 920')
+]);
+diagrams['flowchart-nasabah'] = flow('Nasabah','Akses layanan pembiayaan, dokumen, profil, dan komunikasi koreksi',1100,1120,[
+    box(440,125,220,58,'Mulai','end'),box(440,220,220,70,'Login nasabah','process'),
+    diamond(430,325,240,105,'Akun aktif & valid?'),box(70,345,250,64,'Pesan kesalahan','note',16),
+    box(440,475,220,65,'Dashboard nasabah','process'),box(400,585,300,78,'Pilih kebutuhan layanan','choice'),
+    box(60,770,230,90,['Permintaan formulir','Kirim & pantau status'],'process',16),
+    box(310,770,230,90,['Formulir pembiayaan','Lihat / unduh PDF'],'process',16),
+    box(560,770,230,90,['Dokumen & slip gaji','Unggah / kelola'],'process',16),
+    box(810,770,230,90,['BAST & koreksi','Lengkapi / laporkan'],'process',16),
+    box(400,920,300,82,['Admin meminta data?','Isi jawaban lalu kirim'],'choice',16),
+    box(440,1030,220,58,'Selesai / logout','end',16)
+],[
+    line(550,183,550,220),line(550,290,550,325),line(430,378,320,378,'Tidak',375,360),
+    elbow('M70 345 L70 255 L440 255','Ulangi login',255,255),line(550,430,550,475,'Ya',585,450),
+    line(550,540,550,585),elbow('M450 663 L175 663 L175 770'),elbow('M500 663 L425 663 L425 770'),
+    elbow('M600 663 L675 663 L675 770'),elbow('M650 663 L925 663 L925 770'),
+    elbow('M175 860 L175 890 L550 890 L550 920'),elbow('M425 860 L425 890 L550 890'),
+    elbow('M675 860 L675 890 L550 890'),elbow('M925 860 L925 890 L550 890'),
+    line(550,1002,550,1030)
+]);
+diagrams['flowchart-branch-manager'] = flow('Branch Manager','Pemantauan pengajuan dan BAST serta pencetakan laporan',1000,900,[
+    box(390,130,220,58,'Mulai','end'),box(390,225,220,70,'Login Branch Manager','process'),
+    diamond(380,335,240,105,'Login valid?'),box(60,355,240,64,'Tampilkan pesan gagal','note',16),
+    box(390,485,220,65,'Dashboard BM','process'),box(350,595,300,78,'Pilih data yang dipantau','choice'),
+    box(80,755,240,72,'Lihat daftar pengajuan','process',16),
+    box(380,755,240,72,'Lihat daftar BAST','process',16),
+    box(680,755,240,72,'Laporan / unduh PDF','process',16),
+    box(390,850,220,48,'Logout','end',16)
+],[
+    line(500,188,500,225),line(500,295,500,335),line(380,388,300,388,'Tidak',340,368),
+    elbow('M60 355 L60 260 L390 260','Ulangi login',250,260),
+    line(500,440,500,485,'Ya',530,460),line(500,550,500,595),
+    elbow('M425 673 L200 673 L200 755'),elbow('M500 673 L500 755'),elbow('M575 673 L800 673 L800 755'),
+    elbow('M200 827 L200 835 L500 835 L500 850'),elbow('M500 827 L500 850'),elbow('M800 827 L800 835 L500 835 L500 850')
+]);
+diagrams['activity-admin'] = swimlane('Aktivitas Pengelolaan','Administrasi','Alur penanganan permintaan formulir hingga status pengajuan',1100,980,['Administrasi','Sistem'],[
+    box(100,225,300,64,'Buka antrean permintaan','process',16),box(700,225,300,64,'Tampilkan permintaan & data','data',16),
+    box(100,340,300,64,'Pilih dan tinjau permintaan','process',16),diamond(710,330,280,95,'Data cukup?'),
+    box(100,485,300,72,['Kirim permintaan data tambahan','atau tolak dengan alasan'],'choice',15),
+    box(700,485,300,72,['Simpan keputusan & ubah status','kirim notifikasi'],'data',15),
+    box(100,625,300,70,'Buat formulir dari data nasabah','process',16),box(700,625,300,70,'Validasi dan simpan formulir','data',16),
+    box(100,770,300,68,'Pantau progres / proses selesai','process',16),box(700,770,300,68,'Perbarui rekap & status','data',16)
+],[
+    line(400,255,700,255),line(700,270,400,370),line(400,372,710,378),
+    line(710,420,400,520,'Tidak',555,455),line(400,520,700,520),elbow('M700 500 L650 500 L650 420 L1000 420 L1000 378','Ya',820,420),
+    line(850,425,850,625),line(700,660,400,660),line(400,660,700,800),line(700,800,400,800)
+]);
+diagrams['activity-nasabah'] = swimlane('Aktivitas Layanan Nasabah','Nasabah','Permintaan formulir, pemenuhan dokumen, dan tindak lanjut',1100,1080,['Nasabah','Sistem'],[
+    box(100,220,300,62,'Login dan buka dashboard','process',16),box(700,220,300,62,'Validasi akun & tampilkan layanan','data',15),
+    box(100,340,300,66,'Ajukan permintaan formulir','process',16),box(700,340,300,66,'Simpan tiket permintaan','data',16),
+    box(100,460,300,66,'Jawab data tambahan bila diminta','process',15),box(700,460,300,66,'Perbarui status permintaan','data',16),
+    box(100,590,300,66,'Lihat formulir & status','process',16),box(700,590,300,66,'Tampilkan data milik nasabah','data',16),
+    box(100,720,300,66,'Unggah berkas / slip gaji / BAST','process',15),box(700,720,300,66,'Simpan file privat & metadata','data',15),
+    box(100,860,300,66,'Laporkan koreksi bila ada kesalahan','process',15),box(700,860,300,66,'Catat koreksi untuk Administrasi','data',15),
+    box(100,970,300,58,'Selesai / keluar','end',16)
+],[
+    line(400,250,700,250),line(700,275,400,370),line(400,373,700,373),line(700,400,400,493),
+    line(400,493,700,493),line(700,520,400,623),line(400,623,700,623),line(700,650,400,753),
+    line(400,753,700,753),line(700,780,400,893),line(400,893,700,893),line(700,920,400,999)
+]);
+diagrams['activity-branch-manager'] = swimlane('Aktivitas Pemantauan','Branch Manager','Alur melihat pengajuan / BAST dan meninjau laporan',1000,900,['Branch Manager','Sistem'],[
+    box(90,225,300,62,'Login dan buka dashboard','process',16),box(610,225,300,62,'Validasi role Branch Manager','data',16),
+    box(90,350,300,66,'Pilih pengajuan atau BAST','process',16),box(610,350,300,66,'Ambil data sesuai hak akses','data',16),
+    box(90,485,300,66,'Tinjau detail dan status','process',16),box(610,485,300,66,'Tampilkan detail baca-saja','data',16),
+    box(90,620,300,66,'Pilih laporan & filter','process',16),box(610,620,300,66,'Bentuk rekap PDF','data',16),
+    box(90,755,300,62,'Unduh laporan / selesai','end',16),box(610,755,300,62,'Kirim berkas PDF','data',16)
+],[
+    line(390,255,610,255),line(610,280,390,380),line(390,383,610,383),line(610,415,390,518),
+    line(390,518,610,518),line(610,550,390,653),line(390,653,610,653),line(610,685,390,786)
+]);
+diagrams['dfd-level-0'] = dfd0();
+diagrams['dfd-level-1'] = dfd1();
+diagrams['erd'] = erd();
+diagrams['use-case'] = usecase();
+const key = location.hash.slice(1) || 'flowchart-admin';
+document.getElementById('canvas').innerHTML = diagrams[key] || diagrams['flowchart-admin'];
+window.addEventListener('hashchange', () => {
+    const selected = location.hash.slice(1) || 'flowchart-admin';
+    document.getElementById('canvas').innerHTML = diagrams[selected] || diagrams['flowchart-admin'];
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+{
+  "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff": {
+    "file": "assets/bootstrap-icons-BeopsB42.woff",
+    "src": "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff"
+  },
+  "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff2": {
+    "file": "assets/bootstrap-icons-mSm7cUeB.woff2",
+    "src": "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff2"
+  },
+  "resources/css/administrasi.css": {
+    "file": "assets/administrasi-B6Wv8w-7.css",
+    "name": "branchmanager",
+    "names": [
+      "administrasi.css",
+      "branchmanager.css"
+    ],
+    "src": "resources/css/administrasi.css",
+    "isEntry": true
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-CODOF-FJ.css",
+    "name": "app",
+    "names": [
+      "app.css"
+    ],
+    "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/css/auth.css": {
+    "file": "assets/auth-O_Capezu.css",
+    "name": "auth",
+    "names": [
+      "auth.css"
+    ],
+    "src": "resources/css/auth.css",
+    "isEntry": true
+  },
+  "resources/css/branchmanager.css": {
+    "file": "assets/administrasi-B6Wv8w-7.css",
+    "name": "branchmanager",
+    "names": [
+      "administrasi.css",
+      "branchmanager.css"
+    ],
+    "src": "resources/css/administrasi.css",
+    "isEntry": true
+  },
+  "resources/css/form-paper.css": {
+    "file": "assets/form-paper-CVOAcart.css",
+    "name": "form-paper",
+    "names": [
+      "form-paper.css"
+    ],
+    "src": "resources/css/form-paper.css",
+    "isEntry": true
+  },
+  "resources/css/landing.css": {
+    "file": "assets/landing-DB_TNJCD.css",
+    "name": "landing",
+    "names": [
+      "landing.css"
+    ],
+    "src": "resources/css/landing.css",
+    "isEntry": true
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-DTwbxiAn.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "css": [
+      "assets/app-CBg-kT3m.css"
+    ],
+    "assets": [
+      "assets/bootstrap-icons-mSm7cUeB.woff2",
+      "assets/bootstrap-icons-BeopsB42.woff"
+    ]
+  }
+}
